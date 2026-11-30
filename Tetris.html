@@ -60,6 +60,13 @@ body.stream #clu,body.stream #clu-p{display:none}
 .clul .c b{color:var(--txt)} .clul .c .d{color:var(--dim)} .clul .c .t{font-weight:800;color:var(--cc);text-align:right}
 .clul .c .w{grid-column:1/-1;color:var(--dim);font-size:10.5px}
 .clul .cnote{color:var(--faint);font-size:10px;margin:8px 0 0}
+.clum{display:none}
+@media (max-width:520px){
+  .clum{display:flex;position:absolute;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));top:84px;gap:6px;cursor:pointer}
+  .clum span{flex:1;min-width:0;font-family:var(--mono);font-size:10.5px;color:var(--txt);background:#0d1311e6;border:1px solid var(--line);border-left:3px solid var(--cc);border-radius:8px;padding:4px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .clum span b{color:var(--cc)}
+  body.stream .clum{display:none}
+}
 .stage{position:relative;flex:1;min-width:0;min-height:0;overflow:hidden;touch-action:none;cursor:grab}
 #snd,#help{margin-left:8px;align-self:center;display:inline-grid;place-items:center;width:30px;height:26px;border-radius:8px;border:1px solid #2a2540;background:#141020;color:var(--dim);cursor:pointer;padding:0}
 #snd .w{display:none} #snd[aria-pressed="true"]{color:var(--now);border-color:#3c5f56} #snd[aria-pressed="true"] .w{display:inline} #snd[aria-pressed="true"] .x{display:none}
@@ -233,10 +240,12 @@ body.stream .ticker{display:block;flex:none;height:46px;overflow:hidden;pointer-
         <li><b>Blokje</b> = muur: die <b>remt</b> de prijs. <b>Dubbele pijl</b> = stops of liquidaties: die <b>duwen</b> de prijs verder in die richting als ze geraakt worden.</li>
         <li>De <b>draden</b> lopen naar de beurzen die de buis vullen: hoe feller, hoe groter hun deel. Een <b>puls</b> is een order die erbij komt of verdwijnt; een grote puls is een groot bedrag.</li>
         <li><b>Tik op een buis</b> voor de details; de tegels tonen dan het deel van elke beurs. <b>Tik op een beurs</b> om alleen haar buizen te zien.</li>
+        <li>Een bedrag met een <b>gestippelde gele rand</b> komt deels uit de <b>uurdata</b> en kan intussen veranderd zijn. De knop <b>≋</b> toont de grootste clusters boven en onder de prijs.</li>
         <li><b>Scroll of knijp</b> om op een plek in te zoomen, sleep om rond te kijken, <b>dubbeltik</b> om terug te gaan.</li>
       </ul>
       <button id="intro-ok" type="button">Begrepen</button>
     </div></div>
+    <div class="clum" id="clum" role="button" aria-label="Clusters"></div>
     <div class="log" id="clu-p" hidden><div class="lh"><b>Clusters</b><span id="clu-s">±15% van de prijs · geschat</span><button id="clu-x" type="button" aria-label="Sluiten">×</button></div><div class="clul" id="clu-l"></div></div>
     <div class="log" id="log" hidden><div class="lh"><b>Logboek</b><span>nieuwste boven</span><button id="log-x" type="button" aria-label="Logboek sluiten">×</button></div><ol id="log-l"></ol></div>
   </main>
@@ -781,6 +790,15 @@ function renderClusters() {
     `<h5>${say('Onder de prijs', 'Below the price')}</h5>${deep.blocks.dn.map(b => row(b, false)).join('') || '—'}` +
     `<p class="cnote">${say('Grootte = geschatte liquidaties plus muren in het orderboek. Liquidaties en stops zijn schattingen; muren uit de uurdata kunnen intussen weg zijn. Geen advies.', 'Size = estimated liquidations plus walls in the order book. Liquidations and stops are estimates; walls from the hourly data may be gone by now. Not advice.')}</p>`;
 }
+// the line on a phone: the biggest block on each side, its size, its nearest edge and how far that is
+function renderMini() {
+  const el = $('clum'); if (!deep || !p) { el.innerHTML = ''; return; }
+  const sh = v => fmtUsd(v).replace(' mln', 'M').replace(' mld', 'B');
+  const pick = side => [...deep.blocks[side]].sort((a, b) => b.tot - a.tot)[0];   // the biggest on each side
+  const html = [['up', '▲', TY.ask.c], ['dn', '▼', TY.bid.c]].map(([sd, a, c]) => { const b = pick(sd), d = b && blockDist(b);
+    return b ? `<span style="--cc:${c}"><b>${a} ${sh(b.tot)}</b> ${fmtP(sd === 'up' ? b.lo : b.hi)} · ${(d > 0 ? '+' : '') + fx(d, 1)}%</span>` : ''; }).join('');
+  if (el.innerHTML !== html) el.innerHTML = html;
+}
 function toggleClu(open) { const c = $('clu-p'); c.hidden = open === undefined ? !c.hidden : !open; if (!c.hidden) { $('log').hidden = true; tip.hidden = true; renderClusters(); } }
 // the depth band
 function renderDepth() {
@@ -824,13 +842,14 @@ function checkClusters() {
     } else if (d > 5) cluWarned.delete(key);
   }
 }
-function updateDeep(raw, L) { try { deep = deepOf(raw, L); } catch (e) { deep = null; } renderDepth(); renderClusters(); }
+function updateDeep(raw, L) { try { deep = deepOf(raw, L); } catch (e) { deep = null; } renderDepth(); renderClusters(); renderMini(); }
 // a wall made partly of books from the hourly data: how much of it is live
-function liveNote(x) {
-  if (!x.per || (x.type !== 'ask' && x.type !== 'bid')) return '';
+function liveOf(x) {
+  if (!x.per || (x.type !== 'ask' && x.type !== 'bid')) return null;
   let live = 0, tot = 0; for (const [k, v] of Object.entries(x.per)) { tot += v; if (!BOOKAGE[k]) live += v; }
-  return tot && tot - live > tot * 0.15 ? ` · live ${fmtUsd(live)}` : '';
+  return tot && tot - live > tot * 0.15 ? live : null;   // only when more than 15% comes from the hourly data
 }
+const liveNote = x => { const l = liveOf(x); return l == null || COMPACT ? '' : ` · live ${fmtUsd(l)}`; };   // a phone shows a dashed plate instead
 const ageH = k => BOOKAGE[k] ? Math.max(1, Math.round((Date.now() - BOOKAGE[k]) / 3.6e6)) : 0;
 
 /* ---------- kinds, formatting ---------- */
@@ -1080,7 +1099,8 @@ function drawSize(r) {
   const w = g.measureText(s).width + 34;
   const tg = r.t.u === 'pct';
   roundRect(g, c.width - 2 - w, 3, w, c.height - 6, Math.min(16, c.height / 3)); g.fillStyle = tg ? r.t.c : 'rgba(5,4,12,.82)'; g.fill();
-  g.lineWidth = tg ? 4 : 3; g.strokeStyle = tg ? '#ffffff' : r.t.c + '99'; g.stroke();
+  const hourly = !tg && G.some(x => liveOf(x) != null);   // partly from the hourly data: a dashed, brighter edge
+  g.lineWidth = tg ? 4 : hourly ? 4 : 3; g.strokeStyle = tg ? '#ffffff' : hourly ? '#ffd27a' : r.t.c + '99'; g.setLineDash(hourly ? [10, 7] : []); g.stroke(); g.setLineDash([]);
   g.fillStyle = tg ? '#06110c' : r.cleared ? '#8a9a93' : '#ffffff'; g.fillText(s, c.width - 18, c.height / 2 + 1);
   t.needsUpdate = true;
 }
@@ -1784,8 +1804,8 @@ function toggleLog(open) { const l = $('log'); l.hidden = open === undefined ? !
 $('stats').addEventListener('click', () => toggleLog());
 $('stats').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleLog(); } });
 $('log-x').addEventListener('click', () => toggleLog(false));
-$('clu').addEventListener('click', () => toggleClu()); $('clu-x').addEventListener('click', () => toggleClu(false));
-$('clu-p').addEventListener('pointerdown', e => e.stopPropagation());
+$('clu').addEventListener('click', () => toggleClu()); $('clum').addEventListener('click', () => toggleClu()); $('clu-x').addEventListener('click', () => toggleClu(false));
+$('clu-p').addEventListener('pointerdown', e => e.stopPropagation()); $('clum').addEventListener('pointerdown', e => e.stopPropagation());
 new ResizeObserver(() => renderDepth()).observe($('depth'));
 $('log').addEventListener('pointerdown', e => e.stopPropagation());
 function feed(html, col) {
@@ -1949,7 +1969,7 @@ function selectCoin(k) {
   liveGen++; clearInterval(liveTimer); liveTimer = 0; clearInterval(fastTimer); fastTimer = 0; tick.stop(); liqWs.stop();
   for (const r of liveRows()) removeRow(r, true);
   for (const q of bolts) q.onHit = null;
-  site = series = market = null; lastRaw = null; liveHist = []; deep = null; BOOKAGE = {}; cluWarned.clear(); toggleClu(false); sigNow = null; renderSig(); firstApply = true; armed = false; mode = 'live';
+  site = series = market = null; lastRaw = null; liveHist = []; deep = null; renderMini(); BOOKAGE = {}; cluWarned.clear(); toggleClu(false); sigNow = null; renderSig(); firstApply = true; armed = false; mode = 'live';
   p = pS = shown = 0; nCleared = eaten = liqTot = 0; combo = 0; trades.length = 0; lastPx = 0; tagDir = 0; slabStr = ''; ref24 = 0;
   for (const R of Object.values(REGS)) { R.tot = 0; R.on = false; R.seen = false; R.str = ''; R.hist = []; }
   $('px').textContent = '—'; $('chg').textContent = ''; selRow = null; selEx = null; tip.hidden = true;
@@ -2015,7 +2035,7 @@ function zoomAt(z1, cx, cy) {
 const ptrs = new Map();
 const pinchD = () => { const [a, b] = [...ptrs.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
 const tip = $('tip'), ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
-stage.addEventListener('pointerdown', e => { if (e.target.closest('.log, .intro')) return; ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); stage.setPointerCapture(e.pointerId);
+stage.addEventListener('pointerdown', e => { if (e.target.closest('.log, .intro, .clum')) return; ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); stage.setPointerCapture(e.pointerId);
   if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = { d: pinchD(), z: zoom, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; down = null; return; }
   down = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, id: e.pointerId }; });
 stage.addEventListener('pointermove', e => {
@@ -2313,7 +2333,7 @@ function update(dt) {
   if ($('chg').textContent !== chg) $('chg').textContent = chg;
   $('s-clr').textContent = nCleared; $('s-eat').textContent = eaten ? fmtUsd(eaten).replace(' mln', 'M').replace(' mld', 'B') : '$0';
   $('s-liq').textContent = liqTot ? fmtUsd(liqTot).replace(' mln', 'M').replace(' mld', 'B') : '$0'; $('s-cmb').textContent = '×' + (T - lastClearT < 4.5 ? combo : 0);
-  if ((tm.dist -= dt) <= 0) { tm.dist = 1; renderSig(); renderDepth(); checkClusters(); for (const r of liveRows()) drawLabel(r);
+  if ((tm.dist -= dt) <= 0) { tm.dist = 1; renderSig(); renderDepth(); renderMini(); checkClusters(); for (const r of liveRows()) drawLabel(r);
     checkNear(); }
   drawSlab();
 }

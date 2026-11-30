@@ -47,6 +47,19 @@ body{background:var(--bg);color:var(--txt);font-family:var(--sans);overflow:hidd
 .stats span{font-size:9px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
 .stats b{font-family:var(--mono);font-size:13px;font-variant-numeric:tabular-nums}
 .main{flex:1;min-height:0;display:flex}
+/* the depth band: ±15% around the price on a linear scale, left of the stage on a wide screen. Purple: estimated long
+   (below) and short (above) liquidations; green / red: walls; yellow ticks: stops; the biggest blocks with their size */
+.depth{display:none;position:relative;flex:none;width:84px;border-right:1px solid var(--line);background:linear-gradient(180deg,#0a0812,#06050b)}
+.depth canvas{position:absolute;inset:0;width:100%;height:100%}
+@media (min-width:780px) and (min-aspect-ratio:23/20){ .depth{display:block} }
+#clu{margin-left:6px;align-self:center;display:inline-grid;place-items:center;width:30px;height:26px;border-radius:8px;border:1px solid #2a2540;background:#141020;color:var(--dim);cursor:pointer;padding:0;font:700 15px var(--mono)}
+body.stream #clu,body.stream #clu-p{display:none}
+.clul{overflow-y:auto;min-height:0;flex:1 1 auto;padding:6px 12px 12px;font-family:var(--mono);font-size:11.5px;line-height:1.45}
+.clul h5{margin:10px 0 4px;font:600 10px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
+.clul .c{display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;padding:6px 0 6px 9px;border-left:3px solid var(--cc);border-bottom:1px solid #1a1626}
+.clul .c b{color:var(--txt)} .clul .c .d{color:var(--dim)} .clul .c .t{font-weight:800;color:var(--cc);text-align:right}
+.clul .c .w{grid-column:1/-1;color:var(--dim);font-size:10.5px}
+.clul .cnote{color:var(--faint);font-size:10px;margin:8px 0 0}
 .stage{position:relative;flex:1;min-width:0;min-height:0;overflow:hidden;touch-action:none;cursor:grab}
 #snd,#help{margin-left:8px;align-self:center;display:inline-grid;place-items:center;width:30px;height:26px;border-radius:8px;border:1px solid #2a2540;background:#141020;color:var(--dim);cursor:pointer;padding:0}
 #snd .w{display:none} #snd[aria-pressed="true"]{color:var(--now);border-color:#3c5f56} #snd[aria-pressed="true"] .w{display:inline} #snd[aria-pressed="true"] .x{display:none}
@@ -108,6 +121,7 @@ body{background:var(--bg);color:var(--txt);font-family:var(--sans);overflow:hidd
 .st.demo i{background:var(--liq)}
 @keyframes blink{50%{opacity:.35}}
 @media (max-width:520px){
+  #snd,#help,#clu{width:26px;margin-left:5px}
   .stats{grid-template-columns:repeat(4,1fr) auto;width:100%}
   .stats em.lng{display:none}
   .stats em{font-style:normal}
@@ -190,7 +204,7 @@ body.stream .ticker{display:block;flex:none;height:46px;overflow:hidden;pointer-
 <body>
 <div class="app">
   <header class="hud band">
-    <div class="tick"><img class="coin" id="coin-ico" src="icons/coins/btc.png" alt=""><select id="coin" aria-label="Munt"><option value="btc">BTC</option><option value="eth">ETH</option><option value="sol">SOL</option><option value="xrp">XRP</option><option value="doge">DOGE</option><option value="sui">SUI</option></select><b id="px">—</b><span id="chg"></span><span class="st" id="st" title="laatste update"><i></i><span id="st-t">laden…</span></span><button id="snd" type="button" aria-pressed="false" aria-label="Geluid aan of uit" title="Geluid"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="w" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="x" d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button id="help" type="button" aria-label="Uitleg" title="Uitleg">?</button></div>
+    <div class="tick"><img class="coin" id="coin-ico" src="icons/coins/btc.png" alt=""><select id="coin" aria-label="Munt"><option value="btc">BTC</option><option value="eth">ETH</option><option value="sol">SOL</option><option value="xrp">XRP</option><option value="doge">DOGE</option><option value="sui">SUI</option></select><b id="px">—</b><span id="chg"></span><span class="st" id="st" title="laatste update"><i></i><span id="st-t">laden…</span></span><button id="snd" type="button" aria-pressed="false" aria-label="Geluid aan of uit" title="Geluid"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="w" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="x" d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button id="help" type="button" aria-label="Uitleg" title="Uitleg">?</button><button id="clu" type="button" aria-label="Clusters" title="Clusters: de grootste blokken boven en onder de prijs">≋</button></div>
     <div class="stats" id="stats" role="button" tabindex="0" aria-label="Logboek openen" title="Logboek">
       <div><span>Geveegd</span><b id="s-clr">0</b></div>
       <div><span>Opgegeten</span><b id="s-eat">$0</b></div>
@@ -200,6 +214,7 @@ body.stream .ticker{display:block;flex:none;height:46px;overflow:hidden;pointer-
     </div>
   </header>
   <div class="main">
+  <aside class="depth" id="depth" aria-hidden="true"><canvas id="depth-c"></canvas></aside>
   <main class="stage" id="stage">
     <canvas id="c" aria-label="3D orderboek: muren, stops, liquidaties en doelen als Tetris-balken rond de huidige prijs"></canvas>
     <div class="vig" aria-hidden="true"></div><div class="flash" id="flash" aria-hidden="true"></div>
@@ -222,6 +237,7 @@ body.stream .ticker{display:block;flex:none;height:46px;overflow:hidden;pointer-
       </ul>
       <button id="intro-ok" type="button">Begrepen</button>
     </div></div>
+    <div class="log" id="clu-p" hidden><div class="lh"><b>Clusters</b><span id="clu-s">±15% van de prijs · geschat</span><button id="clu-x" type="button" aria-label="Sluiten">×</button></div><div class="clul" id="clu-l"></div></div>
     <div class="log" id="log" hidden><div class="lh"><b>Logboek</b><span>nieuwste boven</span><button id="log-x" type="button" aria-label="Logboek sluiten">×</button></div><ol id="log-l"></ol></div>
   </main>
   </div>
@@ -244,6 +260,7 @@ if (EN) {
   ['Swept', 'Eaten', '<em class="lng">Real </em>liq.', 'Combo', 'Log'].forEach((h, i) => { if (st[i]) st[i].innerHTML = h; });
   set('.next .lab', 'NEXT'); set('#st-t', 'loading…'); set('#note', 'loading…'); set('#live-badge span', 'GlassSphere · order book radar');
   set('#log .lh b', 'Log'); set('#log .lh span', 'newest first');
+  set('#clu-s', '±15% of the price · estimated'); $('clu').title = 'Clusters: the biggest blocks above and below the price';
   $('coin').setAttribute('aria-label', 'Coin'); $('stats').title = 'Log'; $('stats').setAttribute('aria-label', 'Open the log');
   cvs.setAttribute('aria-label', '3D order book: walls, stops, liquidations and targets as neon tubes around the current price');
 }
@@ -721,6 +738,101 @@ function renderSig() {
   box.hidden = false;
 }
 
+/* ---------- clusters: everything within ±15% of the price in fixed bins ----------
+   Per bin the estimated liquidations (long below the price, short above), the stops and the walls of the books that count
+   (live and from the hourly data), then the blocks: runs of bins where liquidations and walls together stand out. They
+   feed the depth band, the cluster list and the warning when the price comes within 3% of a big block. */
+let deep = null, BOOKAGE = {};   // BOOKAGE: exchange -> time its book was taken, for books from the hourly data
+function deepOf(raw, L) {
+  const P = L.P, B = nice(P * 0.004), lo = P * 0.85, hi = P * 1.15, bins = new Map();
+  const bin = q => { if (q < lo || q > hi) return null; const j = Math.floor(q / B + 1e-9); let o = bins.get(j); if (!o) bins.set(j, o = { j, p: (j + 0.5) * B, liq: 0, stop: 0, wall: 0, live: 0 }); return o; };
+  for (const q of L.liqs || []) { const o = bin(q.p); if (o && (q.side === 'long') === (o.p < P)) o.liq += q.usd; }
+  for (const st of L.stops || []) { const o = bin(st.p); if (o) o.stop += st.w; }
+  for (const [ex, bk] of Object.entries(raw.books)) { if (OFF.has(ex)) continue; const f = WEIGHTED ? (L.weights[ex] ?? 1) : 1, old = !!raw.bookAge?.[ex];
+    for (const [q, v] of bk.b) if (q < P) { const o = bin(q); if (o) { o.wall += v * f; if (!old) o.live += v * f; } }
+    for (const [q, v] of bk.a) if (q > P) { const o = bin(q); if (o) { o.wall += v * f; if (!old) o.live += v * f; } } }
+  const all = [...bins.values()].sort((a, b) => a.j - b.j), mx = k => Math.max(1e-9, ...all.map(o => o[k]));
+  const maxStop = mx('stop'), blocks = {};
+  for (const side of ['dn', 'up']) {
+    const arr = all.filter(o => side === 'dn' ? o.p < P : o.p > P), v = o => o.liq + o.wall, thr = 0.3 * Math.max(1e-9, ...arr.map(v)), out = [];
+    let cur = null, gap = 0;
+    for (const o of arr) {
+      if (v(o) >= thr) { if (!cur || gap > 1) out.push(cur = { lo: o.j * B, hi: (o.j + 1) * B, liq: 0, wall: 0, live: 0, stop: 0 }); cur.hi = (o.j + 1) * B; cur.liq += o.liq; cur.wall += o.wall; cur.live += o.live; cur.stop = Math.max(cur.stop, o.stop / maxStop * 100); gap = 0; }
+      else if (cur) { if (++gap <= 1 && v(o) >= thr * 0.4) { cur.hi = (o.j + 1) * B; cur.liq += o.liq; cur.wall += o.wall; cur.live += o.live; } }
+    }
+    blocks[side] = out.map(b => ({ ...b, tot: b.liq + b.wall })).sort((a, b) => b.tot - a.tot).slice(0, 5)
+      .sort((a, b) => side === 'up' ? a.lo - b.lo : b.hi - a.hi);   // the five biggest, nearest to the price first
+  }
+  return { P, B, lo, hi, all, maxLiq: mx('liq'), maxWall: mx('wall'), maxStop, blocks, tUp: L.tUp, tDn: L.tDn };
+}
+const rangeStr = b => fmtP(b.lo) + '–' + fmtP(b.hi);
+const blockDist = b => (b.hi < p ? (b.hi / p - 1) : b.lo > p ? (b.lo / p - 1) : 0) * 100;   // to its nearest edge
+function blockWhat(b, up) {
+  const parts = [];
+  if (b.liq > 0) parts.push(`${up ? say('Short-liq.', 'Short liq.') : say('Long-liq.', 'Long liq.')} ${fmtUsd(b.liq)}`);
+  if (b.wall > 1e6) parts.push(`${up ? say('Verkoopmuren', 'Sell walls') : say('Koopmuren', 'Buy walls')} ${fmtUsd(b.wall)}${b.wall - b.live > b.wall * 0.15 ? ` (${say('live', 'live')} ${fmtUsd(b.live)})` : ''}`);
+  if (b.stop >= 25) parts.push(`${up ? say('Koopstops', 'Buy stops') : say('Verkoopstops', 'Sell stops')} ${stopWord(b.stop).toLowerCase()}`);
+  return parts.join(' · ');
+}
+function renderClusters() {
+  const el = $('clu-l'); if (!deep || $('clu-p').hidden) return;
+  const row = (b, up) => `<div class="c" style="--cc:${up ? TY.ask.c : TY.bid.c}"><b>${rangeStr(b)}</b><span class="d">${fmtPct(blockDist(b))}</span><span class="t">${fmtUsd(b.tot)}</span><span class="w">${esc(blockWhat(b, up))}</span></div>`;
+  el.innerHTML = `<h5>${say('Boven de prijs', 'Above the price')}</h5>${deep.blocks.up.map(b => row(b, true)).join('') || '—'}` +
+    `<h5>${say('Onder de prijs', 'Below the price')}</h5>${deep.blocks.dn.map(b => row(b, false)).join('') || '—'}` +
+    `<p class="cnote">${say('Grootte = geschatte liquidaties plus muren in het orderboek. Liquidaties en stops zijn schattingen; muren uit de uurdata kunnen intussen weg zijn. Geen advies.', 'Size = estimated liquidations plus walls in the order book. Liquidations and stops are estimates; walls from the hourly data may be gone by now. Not advice.')}</p>`;
+}
+function toggleClu(open) { const c = $('clu-p'); c.hidden = open === undefined ? !c.hidden : !open; if (!c.hidden) { $('log').hidden = true; tip.hidden = true; renderClusters(); } }
+// the depth band
+function renderDepth() {
+  const cv = $('depth-c'), box = cv.parentElement; if (!deep || !box.offsetWidth) return;
+  const dpr = Math.min(2, devicePixelRatio || 1), W = box.clientWidth, H = box.clientHeight;
+  if (cv.width !== W * dpr || cv.height !== H * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const top = 16, bot = H - 10, y = q => top + (deep.hi - q) / (deep.hi - deep.lo) * (bot - top), usdMax = Math.max(deep.maxLiq, deep.maxWall);
+  const xL = 6, wL = W * 0.52, xW = xL + wL + 3, wW = W - xW - 6;
+  g.font = '600 8px "JetBrains Mono", monospace'; g.fillStyle = '#5d5872'; g.textAlign = 'center'; g.fillText('±15%', W / 2, 10);
+  for (const o of deep.all) {
+    const y0 = y(o.p + deep.B / 2), h = Math.max(1, y(o.p - deep.B / 2) - y0 - 0.5);
+    if (o.liq > 0) { g.fillStyle = 'rgba(180,140,255,.9)'; g.fillRect(xL, y0, Math.max(1, o.liq / usdMax * wL), h); }
+    if (o.wall > 0) { const live = o.live / Math.max(1, o.wall); g.fillStyle = o.p < deep.P ? `rgba(53,255,176,${0.35 + 0.55 * live})` : `rgba(255,77,106,${0.35 + 0.55 * live})`; g.fillRect(xW, y0, Math.max(1, o.wall / usdMax * wW), h); }
+    if (o.stop > deep.maxStop * 0.25) { g.fillStyle = `rgba(255,200,87,${0.4 + 0.6 * o.stop / deep.maxStop})`; g.fillRect(1, y0, 3, h); }
+  }
+  // price ticks every 5%, the targets, the current price
+  g.font = '600 8px "JetBrains Mono", monospace'; g.textAlign = 'right';
+  for (const k of [-10, -5, 5, 10]) { const q = deep.P * (1 + k / 100), yy = y(q); g.fillStyle = '#2a2540'; g.fillRect(0, yy, W, 1); g.fillStyle = '#6f6a86'; g.fillText((k > 0 ? '+' : '') + k + '%', W - 3, yy - 2); }
+  for (const [q, c, a] of [[deep.tUp, TY.tup.c, '▲'], [deep.tDn, TY.tdn.c, '▼']]) if (q) { const yy = y(q); g.fillStyle = c; g.fillRect(0, yy - 0.5, W, 1.5); g.textAlign = 'left'; g.fillText(a, 2, yy - 2); g.textAlign = 'right'; }
+  const yp = y(p || deep.P); g.fillStyle = '#ffffff'; g.fillRect(0, yp - 1, W, 2); g.shadowColor = '#fff'; g.shadowBlur = 6; g.fillRect(0, yp - 1, W, 2); g.shadowBlur = 0;
+  // the two biggest blocks on each side with their size
+  g.font = '800 9px "JetBrains Mono", monospace'; g.textAlign = 'center';
+  for (const side of ['up', 'dn']) for (const b of [...deep.blocks[side]].sort((x, y) => y.tot - x.tot).slice(0, 2)) {
+    const y0 = y(b.hi), y1 = y(b.lo); g.strokeStyle = side === 'up' ? TY.ask.c : TY.bid.c; g.lineWidth = 1; g.strokeRect(1.5, y0, W - 3, Math.max(3, y1 - y0));
+    const txt = fmtUsd(b.tot).replace('$', '').replace(' mln', 'M').replace(' mld', 'B'), ty = Math.min(bot - 2, Math.max(top + 8, (y0 + y1) / 2 + 3));
+    g.fillStyle = 'rgba(5,4,12,.85)'; const tw = g.measureText(txt).width + 6; g.fillRect(W / 2 - tw / 2, ty - 9, tw, 12); g.fillStyle = '#fff'; g.fillText(txt, W / 2, ty);
+  }
+}
+// a big block coming within 3%: once, until the price is 5% away again
+const cluWarned = new Set();
+function checkClusters() {
+  if (!deep || !armed || !p) return;
+  const big = Math.max(1, ...[...deep.blocks.up, ...deep.blocks.dn].map(b => b.tot));
+  for (const [side, up] of [['up', true], ['dn', false]]) for (const b of deep.blocks[side]) {
+    if (b.tot < big * 0.4) continue;
+    const key = side + Math.round(b.lo), d = Math.abs(blockDist(b));
+    if (d <= 3 && !cluWarned.has(key)) {
+      cluWarned.add(key); const tx = `${blockWhat(b, up)} · ${rangeStr(b)} · ${say('nog', '')} ${fx(d, 1)}%${EN ? ' away' : ''}`;
+      feed(`<b>${say('Groot cluster', 'Big cluster')}</b> ${esc(tx)}`, up ? TY.ask.c : TY.bid.c); banner(say('GROOT CLUSTER ', 'BIG CLUSTER ') + (up ? '▲' : '▼'), tx, '', up ? TY.ask.c : TY.bid.c, true); snd('warn');
+    } else if (d > 5) cluWarned.delete(key);
+  }
+}
+function updateDeep(raw, L) { try { deep = deepOf(raw, L); } catch (e) { deep = null; } renderDepth(); renderClusters(); }
+// a wall made partly of books from the hourly data: how much of it is live
+function liveNote(x) {
+  if (!x.per || (x.type !== 'ask' && x.type !== 'bid')) return '';
+  let live = 0, tot = 0; for (const [k, v] of Object.entries(x.per)) { tot += v; if (!BOOKAGE[k]) live += v; }
+  return tot && tot - live > tot * 0.15 ? ` · live ${fmtUsd(live)}` : '';
+}
+const ageH = k => BOOKAGE[k] ? Math.max(1, Math.round((Date.now() - BOOKAGE[k]) / 3.6e6)) : 0;
+
 /* ---------- kinds, formatting ---------- */
 const TY = {
   ask:   { n: say('Verkoopmuur', 'Sell wall'), c: '#ff4d6a', u: 'usd',   up: true,  o: 0 },
@@ -959,7 +1071,7 @@ function drawLabel(r) {
 }
 function drawSize(r) {
   if (r.lead && r.lead !== r) { r.sizeStr = ''; return; }
-  const G = r.grp || [r], s = G.map(x => x.cleared && x.t.u !== 'pct' ? say('geveegd', 'swept') : valStr(x)).join(' · ').replace(COMPACT && G.length > 1 ? FIRST : '\0', '');   // every level in the slot (shorter on a phone)
+  const G = r.grp || [r], s = G.map(x => x.cleared && x.t.u !== 'pct' ? say('geveegd', 'swept') : valStr(x) + liveNote(x)).join(' · ').replace(COMPACT && G.length > 1 ? FIRST : '\0', '');   // every level in the slot (shorter on a phone)
   const room = Math.round(Math.min(640, (r.endX - 1.2 - (r.lblW || 4)) * 100));   // what the label leaves free on the tube
   if (s + room === r.sizeStr) return; r.sizeStr = s + room;
   const { g, c, t } = r.sz; g.clearRect(0, 0, c.width, c.height);
@@ -1106,7 +1218,7 @@ function drawReg(R) {
   let share = null;
   if (sr) { if (sr.per) { const tot = Object.values(sr.per).reduce((a, b) => a + b, 0) || 1; share = (sr.per[R.k] || 0) / tot; } else share = R.k === 'model' ? 1 : 0; }
   const allTot = LAY.wide && R.k !== 'model' && R.on ? Object.values(REGS).reduce((a, x) => a + (x.k === 'model' ? 0 : x.tot || 0), 0) : 0, mine = allTot ? Math.round(R.tot / allTot * 100) : null;
-  const fl = R.flash > 0 ? R.fTxt : '', st = R.on + '|' + R.tot + '|' + mine + '|' + fl + '|' + (R.hist ? R.hist.length : 0) + '|' + (share == null ? '' : share.toFixed(3) + sr.key);
+  const fl = R.flash > 0 ? R.fTxt : '', st = R.on + '|' + R.tot + '|' + mine + '|' + ageH(R.k) + '|' + fl + '|' + (R.hist ? R.hist.length : 0) + '|' + (share == null ? '' : share.toFixed(3) + sr.key);
   if (st === R.str) return; R.str = st;
   const { g, c, t } = R.scr; g.clearRect(0, 0, c.width, c.height);
   roundRect(g, 4, 4, 504, 266, 22); g.fillStyle = 'rgba(8,6,16,.94)'; g.fill(); g.lineWidth = 4; g.strokeStyle = R.css + (R.on ? 'cc' : '40'); g.stroke();
@@ -1115,7 +1227,7 @@ function drawReg(R) {
   g.font = `800 ${fit(nm, COMPACT ? 86 : 62)}px "JetBrains Mono", monospace`; g.fillStyle = R.on ? R.css : '#4a5852'; g.shadowColor = R.css; g.shadowBlur = R.on ? 14 : 0;
   g.fillText(nm, 24, 80); g.shadowBlur = 0;
   const shTxt = share == null ? '' : share > 0.005 ? Math.round(share * 100) + '%' + (!COMPACT && sr.t.u === 'usd' ? ' · ' + fmtUsd(sr.val * share) : '') : '—';
-  const line = fl || shTxt || (R.k === 'model' ? (R.on ? (COMPACT ? 'stops/liq' : 'stops · liq.') : '—') : R.on ? fmtUsd(R.tot) + (mine != null ? ` · ${mine < 1 ? '<1' : mine}%` : '') : say('geen data', 'no data'));   // on a wide screen with its share of all books in view
+  const line = fl || shTxt || (R.k === 'model' ? (R.on ? (COMPACT ? 'stops/liq' : 'stops · liq.') : '—') : R.on ? fmtUsd(R.tot) + (mine != null ? ` · ${mine < 1 ? '<1' : mine}%` : '') + (LAY.wide && ageH(R.k) ? ` · ${ageH(R.k)}${say('u', 'h')}` : '') : say('geen data', 'no data'));   // on a wide screen with its share of all books in view
   g.font = `700 ${fit(line, COMPACT ? 72 : 56)}px "JetBrains Mono", monospace`;
   if (fl) { g.fillStyle = R.fCss; g.shadowColor = R.fCss; g.shadowBlur = 12; g.fillText(line, 24, 192); g.shadowBlur = 0; }
   else if (shTxt) { g.fillStyle = share > 0.005 ? '#ffffff' : '#4a5852'; g.fillText(line, 24, 192); }
@@ -1668,10 +1780,13 @@ function drawLog() {
   $('log-l').innerHTML = logEv.length ? logEv.slice().reverse().map(e => `<li style="--fc:${e.col}"><time>${hhmmss(e.t)}</time>${e.html}</li>`).join('')
     : `<li class="none">${say('Nog niets gebeurd. Veegacties, liquidaties, weggetrokken muren en waarschuwingen komen hier.', 'Nothing happened yet. Sweeps, liquidations, pulled walls and warnings come here.')}</li>`;
 }
-function toggleLog(open) { const l = $('log'); l.hidden = open === undefined ? !l.hidden : !open; if (!l.hidden) { drawLog(); tip.hidden = true; } }
+function toggleLog(open) { const l = $('log'); l.hidden = open === undefined ? !l.hidden : !open; if (!l.hidden) { drawLog(); tip.hidden = true; $('clu-p').hidden = true; } }
 $('stats').addEventListener('click', () => toggleLog());
 $('stats').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleLog(); } });
 $('log-x').addEventListener('click', () => toggleLog(false));
+$('clu').addEventListener('click', () => toggleClu()); $('clu-x').addEventListener('click', () => toggleClu(false));
+$('clu-p').addEventListener('pointerdown', e => e.stopPropagation());
+new ResizeObserver(() => renderDepth()).observe($('depth'));
 $('log').addEventListener('pointerdown', e => e.stopPropagation());
 function feed(html, col) {
   logEv.push({ t: Date.now(), html, col }); if (logEv.length > 120) logEv.shift(); if (!$('log').hidden) drawLog();
@@ -1804,7 +1919,7 @@ async function loadLive() {
     const agg = site?.oiSrc && Date.now() - site.ts < 2 * 3.6e6 ? { oi: site.oi, taker: site.taker } : {};
     if (agg.oi && series.bybitOi && Object.keys(series.bybitOi).length > 1) agg.oi = addOi(agg.oi, series.bybitOi);
     const ts = Date.now(), raw = { ts, price: now, books, bookAge, ...series, ...agg, market, bookHist: site?.bookHist };
-    lastRaw = raw; const L = levelsOf(raw); applyLevels(L); armed = true; lastBooks = L.nBooks; lastOld = L.nOld;
+    BOOKAGE = bookAge; lastRaw = raw; const L = levelsOf(raw); applyLevels(L); armed = true; lastBooks = L.nBooks; lastOld = L.nOld; updateDeep(raw, L);
     loadSigLog(); updateSignal(raw, L);
     const e = histEntry(books, L.weights, last, ts); liveHist = [...liveHist.filter(x => x.t !== e.t), e].slice(-48);
     liveStatus(L.ts);
@@ -1816,7 +1931,7 @@ async function startLive() {
   tick.start(); liqWs.start();
   status('', say('laden…', 'loading…'), say('orderboeken ophalen…', 'fetching order books…'));
   site = await loadSite(); if (g !== liveGen) return;
-  if (site) { const L = levelsOf(site); applyLevels(L); await loadSigLog(); if (g !== liveGen) return; updateSignal(site, L); status('site', `${say('uurdata', 'hourly data')} · ${hhmmss(site.ts)}`, say('Data van het laatste uur · live data laden…', 'Data of the last hour · loading live data…')); }
+  if (site) { BOOKAGE = Object.fromEntries(Object.keys(site.books || {}).map(k => [k, site.ts])); const L = levelsOf(site); applyLevels(L); updateDeep(site, L); await loadSigLog(); if (g !== liveGen) return; updateSignal(site, L); status('site', `${say('uurdata', 'hourly data')} · ${hhmmss(site.ts)}`, say('Data van het laatste uur · live data laden…', 'Data of the last hour · loading live data…')); }
   if (await loadLive()) { if (g === liveGen) { liveTimer = setInterval(loadLive, 15e3); fastTimer = setInterval(fastBook, 3000); } return; }
   if (g !== liveGen) return;
   if (site) { liveTimer = setInterval(loadLive, 15e3); return; }
@@ -1834,7 +1949,7 @@ function selectCoin(k) {
   liveGen++; clearInterval(liveTimer); liveTimer = 0; clearInterval(fastTimer); fastTimer = 0; tick.stop(); liqWs.stop();
   for (const r of liveRows()) removeRow(r, true);
   for (const q of bolts) q.onHit = null;
-  site = series = market = null; lastRaw = null; liveHist = []; sigNow = null; renderSig(); firstApply = true; armed = false; mode = 'live';
+  site = series = market = null; lastRaw = null; liveHist = []; deep = null; BOOKAGE = {}; cluWarned.clear(); toggleClu(false); sigNow = null; renderSig(); firstApply = true; armed = false; mode = 'live';
   p = pS = shown = 0; nCleared = eaten = liqTot = 0; combo = 0; trades.length = 0; lastPx = 0; tagDir = 0; slabStr = ''; ref24 = 0;
   for (const R of Object.values(REGS)) { R.tot = 0; R.on = false; R.seen = false; R.str = ''; R.hist = []; }
   $('px').textContent = '—'; $('chg').textContent = ''; selRow = null; selEx = null; tip.hidden = true;
@@ -1964,7 +2079,7 @@ function showTip(r, x, y) {
   let parts = '';
   if (r.per) {   // which books the wall is made of
     const e = Object.entries(r.per).filter(([k]) => REGS[k]).sort((a, b) => b[1] - a[1]), sum = e.reduce((a, [, v]) => a + v, 0) || 1;
-    parts = '<div class="parts">' + e.slice(0, 5).map(([k, v]) => `<div class="pt"><span style="color:${REGS[k].css}">${esc(REGS[k].name)}</span><i style="width:${Math.max(4, v / sum * 100).toFixed(0)}%;background:${REGS[k].css}"></i><b>${esc(fmtUsd(v))}</b></div>`).join('')
+    parts = '<div class="parts">' + e.slice(0, 5).map(([k, v]) => `<div class="pt"><span style="color:${REGS[k].css}">${esc(REGS[k].name)}${ageH(k) ? `<em style="color:var(--faint);font-style:normal"> · ${say('uurdata', 'hourly')} ${ageH(k)}${say('u', 'h')}</em>` : ''}</span><i style="width:${Math.max(4, v / sum * 100).toFixed(0)}%;background:${REGS[k].css}"></i><b>${esc(fmtUsd(v))}</b></div>`).join('')
       + (e.length > 5 ? `<div class="more">+${e.length - 5} ${say('beurzen', 'exchanges')}</div>` : '') + '</div>';
   }
   tip.style.setProperty('--tc', r.t.c);
@@ -2198,7 +2313,7 @@ function update(dt) {
   if ($('chg').textContent !== chg) $('chg').textContent = chg;
   $('s-clr').textContent = nCleared; $('s-eat').textContent = eaten ? fmtUsd(eaten).replace(' mln', 'M').replace(' mld', 'B') : '$0';
   $('s-liq').textContent = liqTot ? fmtUsd(liqTot).replace(' mln', 'M').replace(' mld', 'B') : '$0'; $('s-cmb').textContent = '×' + (T - lastClearT < 4.5 ? combo : 0);
-  if ((tm.dist -= dt) <= 0) { tm.dist = 1; renderSig(); for (const r of liveRows()) drawLabel(r);
+  if ((tm.dist -= dt) <= 0) { tm.dist = 1; renderSig(); renderDepth(); checkClusters(); for (const r of liveRows()) drawLabel(r);
     checkNear(); }
   drawSlab();
 }
